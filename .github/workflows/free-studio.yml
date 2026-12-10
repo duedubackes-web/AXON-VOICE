@@ -1,0 +1,21 @@
+name: Free Studio validation
+on:
+  push:
+    branches: [feature/local-voice-engine]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          for file in web-free/*.js; do node --check "$file"; done
+          test -s web-free/index.html
+          test -s web-free/studio.css
+          test -s web-free/_headers

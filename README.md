@@ -55,3 +55,6 @@ Veja a [biblioteca e composição por cena](docs/MEDIA_LIBRARY.md).
 A [central de acessos](docs/PROVIDER_ACCESS.md) reúne cadastro, aplicativos móveis e conexões oficiais de Metricool/Runway. Campanhas oferecem briefs TXT para trabalhar nesses serviços sem envio automático.
 
 A plataforma agora tem [áreas de trabalho separadas](docs/WORKSPACE.md), visão geral com contagens reais e centro de integrações com busca/categorias. Com o servidor iniciado, `/integrations` abre diretamente a central.
+
+## Voice Engine 0.7 (preview)
+See [voice configuration and Cloudflare deployment](docs/VOICE.md). Disabled by default; no provider call without server configuration and confirmed quote.

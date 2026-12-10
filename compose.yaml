@@ -1,0 +1,21 @@
+services:
+  axon:
+    build: .
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      AXON_STUDIO_PASSWORD: ${AXON_STUDIO_PASSWORD:?Set a strong studio password}
+      AXON_PUBLIC_ORIGIN: ${AXON_PUBLIC_ORIGIN:?Set exact HTTPS origin}
+    volumes:
+      - axon_data:/app/data
+    cpus: 1.75
+    mem_limit: 8g
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+volumes:
+  axon_data:

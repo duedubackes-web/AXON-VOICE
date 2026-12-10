@@ -1,0 +1,41 @@
+name: Neural synthesis proof
+on:
+  push:
+    branches: [feature/local-voice-engine]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  neural:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: bash scripts/setup-voice.sh --accept-model-license
+      - name: Generate and verify actual audio
+        shell: bash
+        run: |
+          set -euo pipefail
+          export AXON_PIPER_PYTHON="$PWD/.venv/bin/python"
+          export AXON_PIPER_MODEL="$PWD/models/pt_BR-faber-medium.onnx"
+          test -s "$AXON_PIPER_MODEL"
+          mkdir -p evidence
+          node --test local-voice/synthesis.integration.test.js
+          node local-voice/generate.js evidence/axon.wav "Olá! Esta é a voz neural do AXON VOICE."
+          node local-voice/generate.js evidence/axon.mp3 "Olá! Esta é a voz neural do AXON VOICE."
+          ffprobe -v error -show_format -show_streams -of json evidence/axon.wav > evidence/wav.json
+          ffprobe -v error -show_format -show_streams -of json evidence/axon.mp3 > evidence/mp3.json
+          sha256sum evidence/axon.wav evidence/axon.mp3 > evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: axon-neural-proof
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 7

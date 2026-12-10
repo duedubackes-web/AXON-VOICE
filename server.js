@@ -13,9 +13,10 @@ import {createAutomation} from './src/integrations.js';
 import {ecosystemRoutes} from './src/ecosystem-routes.js';
 import {workspaceSummary} from './src/workspace.js';
 import {AssetStore,assignImages} from './src/assets.js';
+import {VoiceEngine,voiceConfig} from './src/voice.js';
 import {assetRoutes} from './src/asset-routes.js';
 const appPaths=new Set(['/overview','/studio','/library','/brand','/campaigns','/integrations','/exports']);
-const files={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/style.css':['style.css','text/css'],'/ecosystem.js':['ecosystem.js','text/javascript'],'/media-library.js':['media-library.js','text/javascript'],'/navigation.js':['navigation.js','text/javascript'],'/workspace.js':['workspace.js','text/javascript'],'/integration-hub.js':['integration-hub.js','text/javascript']};
+const files={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/style.css':['style.css','text/css'],'/ecosystem.js':['ecosystem.js','text/javascript'],'/media-library.js':['media-library.js','text/javascript'],'/navigation.js':['navigation.js','text/javascript'],'/workspace.js':['workspace.js','text/javascript'],'/integration-hub.js':['integration-hub.js','text/javascript'],'/voice-studio.js':['voice-studio.js','text/javascript']};
 function fail(status,message){return Object.assign(new Error(message),{status});}
 async function body(req,max=260000){let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>max)throw fail(413,'Arquivo acima do limite permitido.');chunks.push(chunk);}return Buffer.concat(chunks);}
 async function json(req){if(!req.headers['content-type']?.startsWith('application/json'))throw fail(415,'Envie JSON.');try{return JSON.parse((await body(req)).toString('utf8'));}catch(e){if(e.status)throw e;throw fail(400,'JSON inválido.');}}
@@ -23,8 +24,8 @@ export function makeServer(options={}){
  const dataDir=resolve(options.dataDir??(process.env.AXON_DATA_DIR||fileURLToPath(new URL('./.data',import.meta.url))));
  const maxDuration=options.maxDuration??600;
  const access=createAccess({password:options.password??process.env.AXON_STUDIO_PASSWORD??'',publicOrigin:options.publicOrigin??process.env.AXON_PUBLIC_ORIGIN??''});
- let queue,available=false;const assets=new AssetStore(join(dataDir,'assets'));const campaigns=new CampaignStore(join(dataDir,'ecosystem'));const automation=options.automation??createAutomation();
- const ready=(async()=>{available=await mediaAvailable();await campaigns.init();await assets.init();await mkdir(join(dataDir,'audio'),{recursive:true,mode:0o700});queue=await new JobQueue(join(dataDir,'jobs'),{maxDuration,...options.queueOptions}).init();})();
+ let queue,voice,available=false;const vc=options.voiceConfig??voiceConfig();const assets=new AssetStore(join(dataDir,'assets'));const campaigns=new CampaignStore(join(dataDir,'ecosystem'));const automation=options.automation??createAutomation();
+ const ready=(async()=>{available=await mediaAvailable();await campaigns.init();await assets.init();await mkdir(join(dataDir,'audio'),{recursive:true,mode:0o700});voice=await new VoiceEngine(join(dataDir,'voice'),join(dataDir,'audio'),{...vc,enabled:vc.enabled&&available&&access.enabled},options.voiceProvider).init();queue=await new JobQueue(join(dataDir,'jobs'),{maxDuration,...options.queueOptions}).init();})();
  // Startup failures are reported by start(), and requests return a generic 500.
  ready.catch(()=>{});
  const server=createServer(async(req,res)=>{
@@ -41,8 +42,14 @@ export function makeServer(options={}){
    if(req.method==='GET'&&req.url==='/guides/automation')return send(200,await readFile(fileURLToPath(new URL('./docs/AUTOMATION.md',import.meta.url))),'text/plain');
    if(await assetRoutes({req,send,body,assets,available,isReferenced:id=>[...queue.jobs.values()].some(j=>j.project.scenes.some(s=>s.imageAssetId===id))||[...campaigns.campaigns.values()].some(c=>c.source.scenes.some(s=>s.imageAssetId===id))}))return;
    if(await ecosystemRoutes({req,res,send,json,campaigns,automation,assets}))return;
-   if(req.method==='GET'&&req.url==='/api/capabilities')return send(200,{regions,planning:true,aiVoice:false,aiVideo:false,storyboardVideo:available,ownNarration:available,campaigns:true,imageLibrary:available,maxImageBytes:12*1024*1024,socialExports:true,automations:automation.configured,maxDuration,maxUploadBytes:20*1024*1024,storage:'browser-indexeddb-and-server-render-jobs',authentication:access.enabled?'single-studio-password':'local-only'});
+   if(req.method==='GET'&&req.url==='/api/capabilities')return send(200,{regions,planning:true,aiVoice:voice.config.enabled,aiVideo:false,storyboardVideo:available,ownNarration:available,campaigns:true,imageLibrary:available,maxImageBytes:12*1024*1024,socialExports:true,automations:automation.configured,maxDuration,maxUploadBytes:20*1024*1024,storage:'browser-indexeddb-and-server-render-jobs',authentication:access.enabled?'single-studio-password':'local-only'});
    if(req.method==='POST'&&req.url==='/api/plan'){try{return send(200,plan(await json(req)));}catch(e){throw e.status?e:fail(400,e.message);}}
+   if(req.url==='/api/voice/voices'&&req.method==='GET')return send(200,{enabled:voice.config.enabled,voices:voice.config.enabled?voice.config.voices:[]});
+   if(req.url==='/api/voice/estimate'&&req.method==='POST')return send(200,voice.quote(await json(req)));
+   if(req.url==='/api/voice/jobs'&&req.method==='POST')return send(202,await voice.submit(await json(req),req.headers['idempotency-key']));
+   if(req.url==='/api/voice/jobs'&&req.method==='GET')return send(200,voice.list());
+   const vm=req.url?.match(/^\/api\/voice\/jobs\/([0-9a-f-]+)(?:\/file\/(wav|mp3))?$/u);
+   if(vm){const [,id,format]=vm;if(req.method==='GET'&&format){const path=await voice.file(id,format),info=await stat(path);res.writeHead(200,{...headers,'Content-Type':format==='wav'?'audio/wav':'audio/mpeg','Content-Length':info.size,'Content-Disposition':`attachment; filename="axon-${id}.${format}"`});const stream=createReadStream(path);stream.on('error',()=>res.destroy());res.on('close',()=>stream.destroy());return stream.pipe(res);}if(req.method==='GET'&&!format)return send(200,voice.view(voice.get(id)));if(req.method==='DELETE'&&!format){if([...queue.jobs.values()].some(j=>['queued','running'].includes(j.status)&&j.audioPath===join(dataDir,'audio',id,'audio.wav')))throw fail(409,'Áudio em uso.');const result=await voice.remove(id);await rm(join(dataDir,'audio',id),{recursive:true,force:true});return send(200,result);}}
    if(req.method==='GET'&&req.url==='/api/jobs')return send(200,queue.list());
    if(req.method==='POST'&&req.url==='/api/audio'){
     if(!available)throw fail(503,'Instale FFmpeg e FFprobe para processar áudio.');
@@ -53,7 +60,7 @@ export function makeServer(options={}){
    }
    const audioMatch=req.url?.match(/^\/api\/audio\/([0-9a-f-]+)$/u);
    if(audioMatch&&req.method==='DELETE'){
-    const id=audioMatch[1];if(!validId(id))throw fail(404,'Áudio não encontrado.');const audioPath=join(dataDir,'audio',id,'audio.wav');if([...queue.jobs.values()].some(j=>['queued','running'].includes(j.status)&&j.audioPath===audioPath))throw fail(409,'O áudio está em uso por uma exportação.');await rm(join(dataDir,'audio',id),{recursive:true,force:true});return send(200,{deleted:true});
+    const id=audioMatch[1];if(!validId(id))throw fail(404,'Áudio não encontrado.');const audioPath=join(dataDir,'audio',id,'audio.wav');if(voice.jobs.has(id))throw fail(409,'Exclua pelo histórico de voz.');if([...queue.jobs.values()].some(j=>['queued','running'].includes(j.status)&&j.audioPath===audioPath))throw fail(409,'O áudio está em uso por uma exportação.');await rm(join(dataDir,'audio',id),{recursive:true,force:true});return send(200,{deleted:true});
    }
    if(req.method==='POST'&&req.url==='/api/jobs'){
     if(!available)throw fail(503,'Instale FFmpeg e FFprobe para exportar vídeos.');
@@ -77,7 +84,7 @@ export function makeServer(options={}){
    return send(404,{error:'Não encontrado.'});
   }catch(e){if(!res.headersSent)send(e.status??500,{error:e.status?e.message:'Não foi possível processar a solicitação.'});else res.destroy();}
  });
- server.ready=ready;server.shutdown=async()=>{await ready;await queue.close();await campaigns.chain;await assets.chain;};return server;
+ server.ready=ready;server.shutdown=async()=>{await ready;await voice.chain;await voice.active;await queue.close();await campaigns.chain;await assets.chain;};return server;
 }
 export async function start(){
  const host=process.env.HOST??'127.0.0.1';

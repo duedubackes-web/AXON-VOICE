@@ -1,3 +1,4 @@
+import {setupVoice} from '/voice-studio.js';
 import {setupNavigation} from '/navigation.js';
 import {setupWorkspace} from '/workspace.js';
 import {setupMediaLibrary} from '/media-library.js';
@@ -33,16 +34,16 @@ async function init(){
  $('renderLimit').textContent=`Exportação até ${capabilities.maxDuration/60} minutos por trabalho. Áudio até ${Math.floor(capabilities.maxUploadBytes/1024/1024)} MB. Requer FFmpeg no servidor.`;
  $('renderVideo').disabled=!capabilities.storyboardVideo;$('uploadAudio').disabled=!capabilities.ownNarration;
  if(!capabilities.storyboardVideo)status('Planejamento disponível. Instale FFmpeg e FFprobe para habilitar exportações.');
- await mediaLibrary.refresh(capabilities.imageLibrary);await refreshJobs();await ecosystem.refresh();await dashboard.refresh();navigation.start();
+ await voice.refresh();await mediaLibrary.refresh(capabilities.imageLibrary);await refreshJobs();await ecosystem.refresh();await dashboard.refresh();navigation.start();
  }catch(error){errorText(error);}
 }
 $('login').onsubmit=async event=>{event.preventDefault();const button=event.submitter;button.disabled=true;try{await api('/api/login',post({password:$('password').value}));$('password').value='';await init();status('Estúdio desbloqueado.');}catch(error){errorText(error);}finally{button.disabled=false;}};
 $('uploadAudio').onclick=async()=>{
  if(!$('rights').checked)return status('Confirme a autorização para usar esta gravação.');const file=$('audioFile').files[0];if(!file)return status('Selecione um arquivo de áudio.');if(file.size>capabilities.maxUploadBytes)return status('O arquivo excede o limite de upload.');
  const button=$('uploadAudio');button.disabled=true;
- try{const previous=uploadedAudio;uploadedAudio=await api('/api/audio',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Axon-Consent':'own-or-licensed'},body:file});$('audioStatus').textContent=`Narração carregada · ${Math.round(uploadedAudio.duration)} segundos. Os tempos das legendas serão estimados.`;status('Narração validada e pronta para a exportação.');if(previous)await api('/api/audio/'+previous.id,{method:'DELETE'}).catch(()=>{});}catch(error){errorText(error);}finally{button.disabled=false;}
+ try{const previous=uploadedAudio;uploadedAudio=await api('/api/audio',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Axon-Consent':'own-or-licensed'},body:file});$('audioStatus').textContent=`Narração carregada · ${Math.round(uploadedAudio.duration)} segundos. Os tempos das legendas serão estimados.`;status('Narração validada e pronta para a exportação.');if(previous&&!previous.generated)await api('/api/audio/'+previous.id,{method:'DELETE'}).catch(()=>{});}catch(error){errorText(error);}finally{button.disabled=false;}
 };
-$('clearAudio').onclick=async()=>{try{if(uploadedAudio)await api('/api/audio/'+uploadedAudio.id,{method:'DELETE'});uploadedAudio=null;$('audioFile').value='';$('audioStatus').textContent='Sem áudio: o MP4 será silencioso.';}catch(error){errorText(error);}};
+$('clearAudio').onclick=async()=>{try{if(uploadedAudio&&!uploadedAudio.generated)await api('/api/audio/'+uploadedAudio.id,{method:'DELETE'});uploadedAudio=null;$('audioFile').value='';$('audioStatus').textContent='Sem áudio: o MP4 será silencioso.';}catch(error){errorText(error);}};
 $('renderVideo').onclick=async()=>{
  if(!project)return;const button=$('renderVideo');button.disabled=true;
  const input={title:project.title,script:project.scenes.map(s=>s.narration).join(' '),region:project.region,format:project.format,visualPrompts:project.scenes.map(s=>s.visualPrompt),sceneImageIds:project.scenes.map(s=>s.imageAssetId??null),audioId:uploadedAudio?.id};
@@ -66,5 +67,6 @@ $('refreshJobs').onclick=()=>refreshJobs().catch(errorText);
 const navigation=setupNavigation({onChange:route=>{if(route==='overview'&&!$('workspace').hidden)dashboard.enter().catch(errorText);}});
 const mediaLibrary=setupMediaLibrary({api,getProject:()=>project,status});
 const ecosystem=setupEcosystem({api,post,getProject:()=>project,status,openCut:async cut=>{const p=await api('/api/plan',post(cut));if(cut.sceneImageIds?.length===p.scenes.length)p.scenes.forEach((s,i)=>{if(cut.sceneImageIds[i])s.imageAssetId=cut.sceneImageIds[i];});project=p;$('title').value=p.title;$('script').value=cut.script;$('region').value=p.region;$('format').value=p.format;$('script').oninput();show();try{await save(p);}catch{}$('result').scrollIntoView({behavior:'smooth'});}});
+const voice=setupVoice({api,post,useAudio:audio=>{uploadedAudio={...audio,generated:true};$('audioStatus').textContent='Narração por IA selecionada · '+Math.round(audio.duration)+'s.';}});
 const dashboard=setupWorkspace({api,status,openCampaign:async id=>{await ecosystem.openCampaign(id);navigation.go('campaigns');}});
 await init();

@@ -65,3 +65,6 @@ GET `/api/campaigns/:id/brief/runway` e GET `/api/campaigns/:id/brief/metricool`
 GET `/api/workspace` retorna contagens reais e até cinco campanhas recentes, seguindo a autenticação do estúdio. GET `/guides/automation` exibe as instruções do adaptador como texto, sem segredos.
 
 `/overview`, `/studio`, `/library`, `/brand`, `/campaigns`, `/integrations` e `/exports` servem a aplicação e selecionam a respectiva área; não são endpoints de mutação.
+
+## Voice Engine 0.7
+See [voice API, limits and setup](VOICE.md). The paid operation is disabled until configured; estimates do not call the provider.

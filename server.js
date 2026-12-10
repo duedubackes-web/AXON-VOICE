@@ -16,7 +16,7 @@ import {AssetStore,assignImages} from './src/assets.js';
 import {assetRoutes} from './src/asset-routes.js';
 import {createVoiceRoutes} from './local-voice/routes.js';
 const appPaths=new Set(['/overview','/studio','/library','/brand','/campaigns','/integrations','/exports']);
-const files={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/style.css':['style.css','text/css'],'/ecosystem.js':['ecosystem.js','text/javascript'],'/media-library.js':['media-library.js','text/javascript'],'/navigation.js':['navigation.js','text/javascript'],'/workspace.js':['workspace.js','text/javascript'],'/integration-hub.js':['integration-hub.js','text/javascript']};
+const files={'/local-voice.js':['local-voice.js','text/javascript'],'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/style.css':['style.css','text/css'],'/ecosystem.js':['ecosystem.js','text/javascript'],'/media-library.js':['media-library.js','text/javascript'],'/navigation.js':['navigation.js','text/javascript'],'/workspace.js':['workspace.js','text/javascript'],'/integration-hub.js':['integration-hub.js','text/javascript']};
 function fail(status,message){return Object.assign(new Error(message),{status});}
 async function body(req,max=260000){let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>max)throw fail(413,'Arquivo acima do limite permitido.');chunks.push(chunk);}return Buffer.concat(chunks);}
 async function json(req){if(!req.headers['content-type']?.startsWith('application/json'))throw fail(415,'Envie JSON.');try{return JSON.parse((await body(req)).toString('utf8'));}catch(e){if(e.status)throw e;throw fail(400,'JSON inválido.');}}

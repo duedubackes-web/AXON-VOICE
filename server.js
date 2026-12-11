@@ -14,13 +14,15 @@ import {ecosystemRoutes} from './src/ecosystem-routes.js';
 import {workspaceSummary} from './src/workspace.js';
 import {AssetStore,assignImages} from './src/assets.js';
 import {assetRoutes} from './src/asset-routes.js';
+import {createVoiceRoutes} from './local-voice/routes.js';
 const appPaths=new Set(['/overview','/studio','/library','/brand','/campaigns','/integrations','/exports']);
-const files={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/style.css':['style.css','text/css'],'/ecosystem.js':['ecosystem.js','text/javascript'],'/media-library.js':['media-library.js','text/javascript'],'/navigation.js':['navigation.js','text/javascript'],'/workspace.js':['workspace.js','text/javascript'],'/integration-hub.js':['integration-hub.js','text/javascript']};
+const files={'/local-voice.js':['local-voice.js','text/javascript'],'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/style.css':['style.css','text/css'],'/ecosystem.js':['ecosystem.js','text/javascript'],'/media-library.js':['media-library.js','text/javascript'],'/navigation.js':['navigation.js','text/javascript'],'/workspace.js':['workspace.js','text/javascript'],'/integration-hub.js':['integration-hub.js','text/javascript']};
 function fail(status,message){return Object.assign(new Error(message),{status});}
 async function body(req,max=260000){let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>max)throw fail(413,'Arquivo acima do limite permitido.');chunks.push(chunk);}return Buffer.concat(chunks);}
 async function json(req){if(!req.headers['content-type']?.startsWith('application/json'))throw fail(415,'Envie JSON.');try{return JSON.parse((await body(req)).toString('utf8'));}catch(e){if(e.status)throw e;throw fail(400,'JSON inválido.');}}
 export function makeServer(options={}){
  const dataDir=resolve(options.dataDir??(process.env.AXON_DATA_DIR||fileURLToPath(new URL('./.data',import.meta.url))));
+ const voiceRoutes=createVoiceRoutes(options.voiceOptions);
  const maxDuration=options.maxDuration??600;
  const access=createAccess({password:options.password??process.env.AXON_STUDIO_PASSWORD??'',publicOrigin:options.publicOrigin??process.env.AXON_PUBLIC_ORIGIN??''});
  let queue,available=false;const assets=new AssetStore(join(dataDir,'assets'));const campaigns=new CampaignStore(join(dataDir,'ecosystem'));const automation=options.automation??createAutomation();
@@ -37,6 +39,7 @@ export function makeServer(options={}){
    if(req.method==='POST'&&req.url==='/api/login'){if(!access.enabled)return send(200,{ok:true});const data=await json(req);const result=access.login(req,data.password);return send(result.status,{ok:result.status===200,error:result.error},'application/json',result.cookie?{'Set-Cookie':result.cookie}:{});}
    if(!access.valid(req))throw fail(401,'Desbloqueie o estúdio para continuar.');
    await ready;
+   if(await voiceRoutes({req,res,send,json}))return;
    if(req.method==='GET'&&req.url==='/api/workspace')return send(200,workspaceSummary({jobs:queue,campaigns,assets,mediaAvailable:available}));
    if(req.method==='GET'&&req.url==='/guides/automation')return send(200,await readFile(fileURLToPath(new URL('./docs/AUTOMATION.md',import.meta.url))),'text/plain');
    if(await assetRoutes({req,send,body,assets,available,isReferenced:id=>[...queue.jobs.values()].some(j=>j.project.scenes.some(s=>s.imageAssetId===id))||[...campaigns.campaigns.values()].some(c=>c.source.scenes.some(s=>s.imageAssetId===id))}))return;

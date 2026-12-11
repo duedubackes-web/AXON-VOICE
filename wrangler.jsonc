@@ -1,0 +1,9 @@
+{
+  "name": "axon-voice",
+  "compatibility_date": "2026-12-11",
+  "assets": {
+    "directory": "./web-free",
+    "not_found_handling": "404-page"
+  },
+  "workers_dev": true
+}

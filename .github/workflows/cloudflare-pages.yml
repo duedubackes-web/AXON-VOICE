@@ -1,0 +1,32 @@
+name: Deploy AXON to Cloudflare
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: axon-cloudflare-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/feature/local-voice-engine'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate static files
+        run: |
+          test -s web-free/index.html
+          for file in web-free/*.js; do node --check "$file"; done
+      - name: Deploy existing Pages project
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          npx --yes wrangler@4 pages deploy web-free --project-name=axon-voice --branch=feature/local-voice-engine
+      - name: Verify production health marker
+        run: |
+          curl --retry 5 --retry-all-errors --max-time 15 -fsS https://axon-voice.pages.dev/health.json | grep -F '2026-12-10-web'

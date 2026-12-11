@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "locale": "pt-BR",
+  "billingEnabled": false,
+  "engines": [
+    {
+      "id": "browser-voice",
+      "mode": "browser",
+      "status": "conditional",
+      "requires": "Installed pt-BR voice"
+    },
+    {
+      "id": "browser-video",
+      "mode": "browser",
+      "status": "implemented",
+      "requires": "MediaRecorder and canvas capture"
+    },
+    {
+      "id": "piper",
+      "mode": "linux-worker",
+      "status": "tested-not-connected"
+    },
+    {
+      "id": "workers-ai",
+      "mode": "cloud",
+      "status": "not-connected"
+    },
+    {
+      "id": "image-generation",
+      "status": "not-connected"
+    },
+    {
+      "id": "video-generation",
+      "status": "not-connected"
+    },
+    {
+      "id": "social-publishing",
+      "status": "manual"
+    }
+  ]
+}

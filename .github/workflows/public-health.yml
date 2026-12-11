@@ -1,4 +1,4 @@
-name: Public Pages health
+name: Public Workers health
 on:
   push:
     branches: [feature/local-voice-engine]
@@ -10,7 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Check DNS and HTTPS
+      - name: Verify public studio and health marker
         run: |
-          getent ahosts axon-voice.pages.dev || true
-          curl --connect-timeout 10 --max-time 20 --fail --show-error --silent --location https://axon-voice.pages.dev/health.json
+          base=https://axon-voice.duedubackes.workers.dev
+          curl --connect-timeout 10 --max-time 20 -fsS "$base/" -o /tmp/axon.html
+          grep -F 'AXON' /tmp/axon.html
+          curl --connect-timeout 10 --max-time 20 -fsS "$base/health.json" | grep -F '2026-12-10-web'

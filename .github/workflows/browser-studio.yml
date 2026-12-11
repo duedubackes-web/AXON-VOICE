@@ -40,6 +40,20 @@ jobs:
             const download=page.waitForEvent('download');
             await page.locator('#backupProject').click();
             assert.equal((await download).suggestedFilename(),'axon-project.json');
+            await page.locator('#directorCommand').fill('Criar vídeo');
+            await page.locator('#directorRun').click();
+            assert.match(await page.locator('#directorStatus').textContent(),/Editor de vídeo aberto/);
+            await page.locator('#sceneBuild').click();
+            assert.equal(await page.locator('#sceneList fieldset').count(),1);
+            await page.locator('#sceneList textarea').nth(1).fill('Luz cinematográfica');
+            const storyboard=page.waitForEvent('download');
+            await page.locator('#sceneExport').click();
+            const artifact=await storyboard;
+            assert.equal(artifact.suggestedFilename(),'axon-storyboard.json');
+            const fs=await import('node:fs/promises');
+            const plan=JSON.parse(await fs.readFile(await artifact.path(),'utf8'));
+            assert.equal(plan.locale,'pt-BR');
+            assert.equal(plan.scenes[0].visual,'Luz cinematográfica');
             assert.deepEqual(errors,[]);
           } finally {await browser.close();}
           JS

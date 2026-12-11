@@ -1,0 +1,16 @@
+name: Public Pages health
+on:
+  push:
+    branches: [feature/local-voice-engine]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check DNS and HTTPS
+        run: |
+          getent ahosts axon-voice.pages.dev || true
+          curl --connect-timeout 10 --max-time 20 --fail --show-error --silent --location https://axon-voice.pages.dev/health.json

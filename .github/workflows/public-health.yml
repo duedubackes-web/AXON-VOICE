@@ -14,5 +14,5 @@ jobs:
         run: |
           base=https://axon-voice.duedubackes.workers.dev
           curl --connect-timeout 10 --max-time 20 -fsS "$base/" -o /tmp/axon.html
-          grep -F 'AXON' /tmp/axon.html
-          curl --connect-timeout 10 --max-time 20 -fsS "$base/health.json" | grep -F '2026-12-10-web'
+          grep -F 'AXON VOICE Free Studio' /tmp/axon.html
+          curl --connect-timeout 10 --max-time 20 -fsS "$base/health.json" | grep -F '2026-12-11-ptbr'

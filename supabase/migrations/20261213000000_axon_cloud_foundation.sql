@@ -32,7 +32,7 @@ create table if not exists public.axon_projects (
 create table if not exists public.axon_assets (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users(id) on delete cascade,
-  project_id uuid references public.axon_projects(id) on delete set null,
+  project_id uuid,
   kind text not null check (kind in ('image', 'audio', 'video', 'subtitle', 'other')),
   storage_bucket text not null default 'axon-private',
   storage_path text not null unique check (storage_path like owner_id::text || '/%'),
@@ -49,7 +49,7 @@ create table if not exists public.axon_assets (
 create table if not exists public.axon_render_jobs (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users(id) on delete cascade,
-  project_id uuid references public.axon_projects(id) on delete set null,
+  project_id uuid,
   idempotency_key text not null check (char_length(idempotency_key) between 8 and 100),
   status text not null default 'queued' check (status in ('queued', 'running', 'succeeded', 'failed', 'cancelled')),
   input jsonb not null check (jsonb_typeof(input) = 'object'),
@@ -66,7 +66,7 @@ create table if not exists public.axon_render_jobs (
 create table if not exists public.axon_campaigns (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users(id) on delete cascade,
-  project_id uuid references public.axon_projects(id) on delete set null,
+  project_id uuid,
   title text not null check (char_length(title) between 1 and 160),
   status text not null default 'draft' check (status in ('draft', 'in_review', 'approved', 'archived')),
   brand_snapshot jsonb not null default '{}'::jsonb check (jsonb_typeof(brand_snapshot) = 'object'),

@@ -137,7 +137,7 @@ begin
     );
   end loop;
 end;
-$;
+$$;
 
 -- Render jobs are created as queued by the client; only a trusted server-side
 -- worker (service_role, never shipped to the browser) may change their status.

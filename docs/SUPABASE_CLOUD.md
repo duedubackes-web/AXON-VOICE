@@ -6,7 +6,7 @@ Esta pasta contém a primeira migração proposta para persistência multiusuár
 
 - Projetos por usuário.
 - Metadados de arquivos privados, com direitos de uso declarados.
-- Fila de renderização e chave de idempotência por usuário.
+- Fila de renderização e chave de idempotência por usuário; o navegador só pode criar trabalhos na fila, e apenas o backend confiável pode atualizar o estado.
 - Campanhas e revisões aprovadas.
 - Bucket privado `axon-private`, com limite de 20 MiB por objeto e caminhos isolados por UUID do usuário.
 - RLS em todas as tabelas públicas; cada usuário só acessa linhas cujo `owner_id` corresponde ao seu `auth.uid()`.

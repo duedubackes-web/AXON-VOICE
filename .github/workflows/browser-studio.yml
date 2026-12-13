@@ -46,6 +46,11 @@ jobs:
             await page.locator('#sceneBuild').click();
             assert.equal(await page.locator('#sceneList fieldset').count(),1);
             await page.locator('#sceneList textarea').nth(1).fill('Luz cinematográfica');
+            await page.locator('#directorCommand').fill('Adicionar cena');
+            await page.locator('#directorRun').click();
+            assert.equal(await page.locator('#sceneList fieldset').count(),2);
+            await page.locator('#sceneList fieldset').nth(1).locator('textarea').nth(0).fill('Uma segunda cena.');
+            await page.locator('#sceneList fieldset').nth(1).locator('textarea').nth(1).fill('Cenário externo ao amanhecer.');
             const storyboard=page.waitForEvent('download');
             await page.locator('#sceneExport').click();
             const artifact=await storyboard;
@@ -54,6 +59,9 @@ jobs:
             const plan=JSON.parse(await fs.readFile(await artifact.path(),'utf8'));
             assert.equal(plan.locale,'pt-BR');
             assert.equal(plan.scenes[0].visual,'Luz cinematográfica');
+            assert.equal(plan.scenes.length,2);
+            assert.equal(plan.scenes[1].narration,'Uma segunda cena.');
+            assert.ok(plan.totalSeconds>0);
             assert.deepEqual(errors,[]);
           } finally {await browser.close();}
           JS

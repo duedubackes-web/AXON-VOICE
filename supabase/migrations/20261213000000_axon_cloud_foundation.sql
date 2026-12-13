@@ -79,7 +79,7 @@ create table if not exists public.axon_campaigns (
 create table if not exists public.axon_campaign_revisions (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users(id) on delete cascade,
-  campaign_id uuid not null references public.axon_campaigns(id) on delete cascade,
+  campaign_id uuid not null,
   revision integer not null check (revision > 0),
   payload jsonb not null check (jsonb_typeof(payload) = 'object'),
   approval_status text not null default 'draft' check (approval_status in ('draft', 'approved', 'rejected')),

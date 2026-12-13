@@ -55,3 +55,6 @@ Veja a [biblioteca e composição por cena](docs/MEDIA_LIBRARY.md).
 A [central de acessos](docs/PROVIDER_ACCESS.md) reúne cadastro, aplicativos móveis e conexões oficiais de Metricool/Runway. Campanhas oferecem briefs TXT para trabalhar nesses serviços sem envio automático.
 
 A plataforma agora tem [áreas de trabalho separadas](docs/WORKSPACE.md), visão geral com contagens reais e centro de integrações com busca/categorias. Com o servidor iniciado, `/integrations` abre diretamente a central.
+
+
+Veja a [base de nuvem Supabase](docs/SUPABASE_CLOUD.md) e a [arquitetura Cloudflare + Supabase](docs/CLOUDFLARE_SUPABASE_ARCHITECTURE.md). A migração cloud está preparada para revisão, mas ainda não foi aplicada a um banco.

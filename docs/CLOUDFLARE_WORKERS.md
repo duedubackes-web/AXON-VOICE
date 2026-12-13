@@ -9,7 +9,7 @@ The repository now includes a **manual-only** GitHub Actions workflow:
 
 Before running it:
 
-1. In Cloudflare, create an API token restricted to the AXON account with the permissions Wrangler requires to deploy Workers and read the account. Do not use the Global API Key.
+1. In Cloudflare, create an account API token for the existing Worker only. Prefer the **Workers Editor** role scoped to the individual Worker `axon-voice`; Cloudflare documents this as sufficient to deploy an existing Worker. If the dashboard only offers the legacy permission template, use **Edit Cloudflare Workers** and restrict the account/resource scope as tightly as possible. Do not grant billing permissions and do not use the Global API Key. [Cloudflare permission guide](https://developers.cloudflare.com/workers/authorization/).
 2. In GitHub, open **Settings → Secrets and variables → Actions → New repository secret**.
 3. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Never paste either value into chat, source files, issues, or commits.
 4. Open **Actions → Deploy AXON to Cloudflare Workers → Run workflow** and choose `feature/local-voice-engine`.

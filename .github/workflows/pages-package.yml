@@ -1,0 +1,26 @@
+name: Cloudflare recovery package
+on:
+  push:
+    branches: [feature/local-voice-engine]
+    paths: ['web-free/**', '.github/workflows/pages-package.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          test -s web-free/index.html
+          test -s web-free/health.json
+          for file in web-free/*.js; do node --check "$file"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AXON-VOICE-Pages
+          path: web-free/
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {synthesizeLocal} from './engine.js';import {inspectWav} from './quality.js';
+test('real Portuguese synthesis', {skip:!process.env.AXON_PIPER_MODEL,timeout:250000},async()=>{const wav=await synthesizeLocal('Olá, bem-vindo ao AXON VOICE.');const q=inspectWav(wav);assert.ok(q.durationSeconds>0.2);assert.equal(q.silent,false);});
+test('real MP3 export',{skip:!process.env.AXON_PIPER_MODEL,timeout:250000},async()=>{const mp3=await synthesizeLocal('Teste de áudio.',{format:'mp3'});assert.ok(mp3.length>100);assert.ok(mp3.subarray(0,3).toString()==='ID3'||(mp3[0]===255&&(mp3[1]&224)===224));});

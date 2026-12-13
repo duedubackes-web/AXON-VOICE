@@ -1,0 +1,22 @@
+name: Cloud container validation
+on:
+  push:
+    branches: [feature/local-voice-engine]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t axon-cloud .
+      - name: Smoke test private studio
+        run: |
+          set -euo pipefail
+          docker run -d --name axon -p 127.0.0.1:3000:3000 -e AXON_STUDIO_PASSWORD=ci-test-password-only -e AXON_PUBLIC_ORIGIN=https://axon.example.test axon-cloud
+          trap 'docker logs axon; docker rm -f axon' EXIT
+          curl --retry 20 --retry-all-errors --retry-delay 2 --max-time 5 -fsS http://127.0.0.1:3000/ > /tmp/axon.html
+          grep -q 'AXON Voice Studio' /tmp/axon.html
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/voice/local/status)" = 401
+          docker exec axon node --test local-voice/synthesis.integration.test.js

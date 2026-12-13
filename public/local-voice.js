@@ -1,0 +1,8 @@
+const $=id=>document.getElementById(id);
+let url,ready=false,mp3=false,busy=false;
+const status=$('localVoiceStatus'),generate=$('localVoiceGenerate'),format=$('localVoiceFormat');
+function refresh(){generate.disabled=busy||!ready||(format.value==='mp3'&&!mp3);}
+async function check(){try{const r=await fetch('/api/voice/local/status');if(!r.ok)throw Error('Desbloqueie o estúdio e tente novamente.');const d=await r.json();ready=d.available;mp3=d.mp3;status.textContent=ready?'Motor disponível · '+d.profile:'Instale Piper e um modelo de voz no servidor.';}catch(e){ready=false;status.textContent=e.message;}refresh();}
+$('localVoiceCheck').addEventListener('click',check);format.addEventListener('change',refresh);
+generate.addEventListener('click',async()=>{if(busy)return;const text=$('localVoiceText').value.trim();if(!text){status.textContent='Digite o texto.';return;}busy=true;refresh();status.textContent='Gerando áudio…';try{const selected=format.value;const r=await fetch('/api/voice/local/synthesize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,format:selected})});if(!r.ok)throw Error((await r.json()).error||'Falha na geração.');const blob=await r.blob();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);const player=$('localVoicePreview'),link=$('localVoiceDownload');player.src=url;player.hidden=false;link.href=url;link.download='axon-voice.'+selected;link.hidden=false;status.textContent='Áudio gerado.';}catch(e){status.textContent=e.message;}finally{busy=false;refresh();}});
+window.addEventListener('pagehide',()=>{if(url)URL.revokeObjectURL(url);});

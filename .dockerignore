@@ -1,0 +1,11 @@
+.git
+.github
+.env*
+.venv
+models
+.data
+data
+node_modules
+*.wav
+*.mp3
+*.mp4

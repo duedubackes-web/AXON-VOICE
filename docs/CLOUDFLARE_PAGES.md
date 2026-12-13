@@ -1,0 +1,2 @@
+# Cloudflare Pages
+Import GitHub repository duedubackes-web/AXON-VOICE. Authorize only this repository. Production branch feature/local-voice-engine, framework None, root repository, build command exit 0, output web-free. Free plan only. No secrets or payment details required in the repository. This deploys a public static prototype, not the authenticated Node server. Browser speech may depend on device or external OS speech services. Verify playback, local save, TXT and estimated SRT downloads on desktop/mobile. No automatic social posting or neural audio export yet.

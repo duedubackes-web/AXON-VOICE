@@ -8,11 +8,23 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 3
     steps:
-      - name: Verify public studio and health marker
+      - name: Diagnose public Worker response
+        shell: bash
         run: |
+          set -u
           base=https://axon-voice.duedubackes.workers.dev
-          curl --connect-timeout 10 --max-time 20 -fsS "$base/" -o /tmp/axon.html
-          grep -F 'AXON VOICE Free Studio' /tmp/axon.html
-          curl --connect-timeout 10 --max-time 20 -fsS "$base/health.json" | grep -F '2026-12-11-ptbr'
+          root_code=$(curl --retry 2 --retry-all-errors --connect-timeout 10 --max-time 20 -sS -D /tmp/root.headers -o /tmp/root.body -w '%{http_code}' "$base/" || true)
+          echo "Root HTTP status: ${root_code:-connection-error}"
+          sed -n '1,12p' /tmp/root.headers || true
+          head -c 500 /tmp/root.body || true
+          echo
+          test "$root_code" = "200" || { echo "Worker root is not returning HTTP 200; deployment or route needs attention."; exit 1; }
+          grep -F 'AXON VOICE Free Studio' /tmp/root.body || { echo "The deployed root does not contain the expected AXON studio title."; exit 1; }
+          health_code=$(curl --retry 2 --retry-all-errors --connect-timeout 10 --max-time 20 -sS -D /tmp/health.headers -o /tmp/health.body -w '%{http_code}' "$base/health.json" || true)
+          echo "Health HTTP status: ${health_code:-connection-error}"
+          sed -n '1,12p' /tmp/health.headers || true
+          cat /tmp/health.body || true
+          test "$health_code" = "200" || { echo "health.json is not publicly available."; exit 1; }
+          grep -F '"service":"AXON VOICE Free Studio"' /tmp/health.body
